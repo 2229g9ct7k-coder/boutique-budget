@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Numérique — Tableau de suivi de budget</title>
+  <style>
+    :root {
+      --bg: #f7f7f5;
+      --surface: #ffffff;
+      --text: #161616;
+      --muted: #5c5c58;
+      --border: #e3e2dc;
+      --accent: #161616;
+      --accent-text: #ffffff;
+      --ok: #1f6f43;
+      --warn: #8a4b08;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    .container { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand { font-weight: 700; text-decoration: none; }
+    .nav-links { display: flex; gap: 18px; font-size: 14px; color: var(--muted); }
+    .nav-links a { text-decoration: none; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .hero {
+      padding: 56px 0 40px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: center;
+    }
+    h1 { font-size: clamp(30px, 4.5vw, 44px); line-height: 1.12; margin: 0 0 14px; }
+    .lead { color: var(--muted); font-size: 17px; margin: 0 0 22px; }
+    .price-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .price { font-size: 32px; font-weight: 700; }
+    .vat { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    section { padding: 36px 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    h2 { font-size: 24px; margin: 0 0 14px; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 8px; }
+    .sim-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="number"], input[type="email"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+      background: var(--surface);
+    }
+    .sim-result { font-size: 18px; font-weight: 700; }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+    }
+    summary { font-weight: 600; cursor: pointer; }
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 28px 0;
+      margin-top: 32px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      border: 1px solid var(--border);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; }
+    .check-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin: 14px 0; }
+    .notice { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--bg); font-size: 14px; display: none; }
+    @media (max-width: 780px) {
+      .hero, .grid-2, .sim-row { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">Atelier Numérique</a>
+      <nav class="nav-links">
+        <a href="#contenu">Contenu</a>
+        <a href="#apercu">Simulateur</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <button class="btn" type="button" onclick="openCheckout()">Acheter — 19 €</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Tableau de suivi de budget &amp; objectifs</h1>
+        <p class="lead">
+          Un fichier prêt à l’emploi pour suivre tes rentrées, charges fixes et reste à vivre sans usine à gaz.
+          Compatible Excel, LibreOffice Calc et Numbers (Mac / PC).
+        </p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="btn" type="button" onclick="openCheckout()">Télécharger — 19 €</button>
+          <a class="btn btn-secondary" href="#apercu">Tester l’aperçu</a>
+        </div>
+      </div>
+      <div class="price-box">
+        <div class="price">19 €</div>
+        <div class="vat">TVA non applicable, art. 293 B du CGI (démo)</div>
+        <ul>
+          <li>Formats inclus : <strong>.xlsx</strong>, <strong>.ods</strong>, <strong>.pdf</strong></li>
+          <li>Onglets : Budget mensuel, Charges, Épargne</li>
+          <li>Notice de prise en main en 1 page</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="contenu" class="grid-2">
+      <div class="card">
+        <h2>Pour qui c’est fait</h2>
+        <ul>
+          <li>Étudiants, freelances ou particuliers voulant une vue claire en 10 minutes par semaine.</li>
+          <li>Personnes cherchant un modèle modifiable hors ligne.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Pas adapté si…</h2>
+        <ul>
+          <li>Tu veux une synchronisation bancaire automatique en temps réel.</li>
+          <li>Tu cherches une application mobile native.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="apercu">
+      <div class="card">
+        <h2>Aperçu interactif du calcul</h2>
+        <div class="sim-row">
+          <div>
+            <label for="revenus">Revenus mensuels (€)</label>
+            <input id="revenus" type="number" value="1800" oninput="calcBudget()" />
+          </div>
+          <div>
+            <label for="charges">Charges fixes (€)</label>
+            <input id="charges" type="number" value="950" oninput="calcBudget()" />
+          </div>
+          <div>
+            <label for="epargne">Objectif épargne (€)</label>
+            <input id="epargne" type="number" value="250" oninput="calcBudget()" />
+          </div>
+        </div>
+        <div class="sim-result" id="resultat">Reste à vivre : 600 €</div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2>Questions fréquentes</h2>
+      <details>
+        <summary>Comment vais-je recevoir le fichier ?</summary>
+        <p>En production, un lien sécurisé est envoyé après validation du paiement. Cette version est une démonstration sans encaissement réel.</p>
+      </details>
+      <details>
+        <summary>Puis-je partager ou revendre le fichier ?</summary>
+        <p>Non, la licence est prévue pour un usage personnel (sauf mention contraire dans tes CGV).</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="#" onclick="openLegal('mentions'); return false;">Mentions légales</a>
+        <a href="#" onclick="openLegal('cgv'); return false;">CGV</a>
+        <a href="#" onclick="openLegal('rgpd'); return false;">Politique de confidentialité</a>
+      </div>
+      <div>Atelier Numérique — Maquette de démonstration (aucun paiement réel activé).</div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="checkoutTitle" style="margin:0;">Commande (simulation)</h3>
+        <button class="close-btn" type="button" onclick="closeModals()" aria-label="Fermer">&times;</button>
+      </div>
+      <p style="font-size:14px; color:var(--muted); margin-top:0;">
+        Aucun prélèvement réel n’est effectué. Remplace ce formulaire par un lien Stripe, Lemon Squeezy ou Gumroad pour encaisser.
+      </p>
+      <form onsubmit="submitDemoOrder(event)">
+        <label for="buyerEmail">E-mail de livraison</label>
+        <input id="buyerEmail" type="email" required placeholder="client@exemple.fr" />
+        <label class="check-row">
+          <input id="waiverCheck" type="checkbox" required />
+          <span>
+            Je demande l’exécution immédiate du contenu numérique et reconnais renoncer à mon droit de rétractation
+            (art. L221-28 du Code de la consommation).
+          </span>
+        </label>
+        <button class="btn" type="submit" style="width:100%;">Simuler la commande — 19 €</button>
+        <div class="notice" id="orderNotice"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="legalModal" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="legalTitle" style="margin:0;">Informations légales</h3>
+        <button class="close-btn" type="button" onclick="closeModals()" aria-label="Fermer">&times;</button>
+      </div>
+      <div id="legalBody" style="font-size:14px; color:var(--muted);"></div>
+    </div>
+  </div>
+
+  <script>
+    function calcBudget() {
+      const r = Number(document.getElementById('revenus').value) || 0;
+      const c = Number(document.getElementById('charges').value) || 0;
+      const e = Number(document.getElementById('epargne').value) || 0;
+      const reste = r - c - e;
+      const el = document.getElementById('resultat');
+      el.textContent = 'Reste à vivre : ' + reste.toLocaleString('fr-FR') + ' €';
+      el.className = 'sim-result ' + (reste >= 0 ? 'ok' : 'warn');
+    }
+    function openCheckout() {
+      document.getElementById('orderNotice').style.display = 'none';
+      document.getElementById('checkoutModal').classList.add('open');
+    }
+    function openLegal(type) {
+      const titles = {
+        mentions: 'Mentions légales',
+        cgv: 'Conditions Générales de Vente',
+        rgpd: 'Politique de confidentialité'
+      };
+      const bodies = {
+        mentions: '<p>Éditeur : [Ton Prénom Nom], micro-entreprise — SIRET : [À compléter].<br>Contact : [ton-email@exemple.fr].<br>Hébergeur : GitHub, Inc., 88 Colin P Kelly Jr St, San Francisco, CA 94107, USA.</p>',
+        cgv: '<p>Produit numérique vendu 19 € (franchise de TVA à compléter selon ton régime). Livraison numérique après paiement. Médiation de la consommation : [À compléter].</p>',
+        rgpd: '<p>Les données saisies lors d’une commande servent uniquement à la livraison et à la comptabilité. Aucun cookie publicitaire n’est déposé par cette page.</p>'
+      };
+      document.getElementById('legalTitle').textContent = titles[type];
+      document.getElementById('legalBody').innerHTML = bodies[type];
+      document.getElementById('legalModal').classList.add('open');
+    }
+    function closeModals() {
+      document.getElementById('checkoutModal').classList.remove('open');
+      document.getElementById('legalModal').classList.remove('open');
+    }
+    function submitDemoOrder(e) {
+      e.preventDefault();
+      const email = document.getElementById('buyerEmail').value;
+      const notice = document.getElementById('orderNotice');
+      notice.style.display = 'block';
+      notice.textContent = 'Simulation enregistrée pour ' + email + '. Branche un vrai lien de paiement pour encaisser.';
+    }
+    calcBudget();
+  </script>
+</body>
+</html>
